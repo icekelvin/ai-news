@@ -11,6 +11,9 @@ logs/
 # Output files
 output/
 
+# Claude Code
+.claude/settings.local.json
+
 # Environment
 .env
 .env.local
