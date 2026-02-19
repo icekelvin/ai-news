@@ -1,0 +1,51 @@
+{
+  "schedule": {
+    "time": "07:00",
+    "timezone": "local"
+  },
+  "language": {
+    "allowed": ["en", "zh"]
+  },
+  "sources": {
+    "enabled": [
+      "marktechpost",
+      "towards-data-science",
+      "openai-blog",
+      "mit-technology-review",
+      "ars-technica",
+      "huggingface-blog",
+      "kdnuggets",
+      "36kr",
+      "jiqizhixin",
+      "qbitai"
+    ]
+  },
+  "output": {
+    "directory": "./output",
+    "maxArticlesPerSource": 15
+  },
+  "keywords": {
+    "priority": [
+      "agentic ai",
+      "autonomous agents",
+      "ai agents",
+      "llm agents",
+      "multi-agent",
+      "agent framework",
+      "developer",
+      "software development",
+      "coding assistant",
+      "智能体",
+      "自主智能体",
+      "AI智能体",
+      "大模型",
+      "多智能体",
+      "智能体框架",
+      "开发者",
+      "软件开发",
+      "编程助手",
+      "人工智能",
+      "机器学习"
+    ]
+  }
+}

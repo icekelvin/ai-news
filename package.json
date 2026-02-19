@@ -1,0 +1,32 @@
+{
+  "name": "ai-news-collector",
+  "version": "1.0.0",
+  "description": "Automated AI news collection system focused on Agentic AI and developer impact",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "collect": "node dist/index.js",
+    "dev": "ts-node src/index.ts",
+    "start": "npm run build && npm run collect"
+  },
+  "keywords": [
+    "ai",
+    "news",
+    "agentic-ai",
+    "autonomous-agents",
+    "rss",
+    "collector"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "cheerio": "^1.0.0-rc.12",
+    "langdetect": "^0.2.0",
+    "node-fetch": "^3.3.2",
+    "rss-parser": "^3.13.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "typescript": "^5.3.0"
+  }
+}
