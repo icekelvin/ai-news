@@ -141,6 +141,34 @@ function validateTimeFormat(time: string): boolean {
   return /^([01]?[0-9]|2[0-3]):[0-5][0-9]$/.test(time);
 }
 
+function isValidTimezone(timezone: string): boolean {
+  // Special cases for built-in options
+  if (timezone === 'local' || timezone === 'UTC') {
+    return true;
+  }
+
+  // Check if IANA timezone is valid
+  try {
+    // Try to format a date in the timezone - will throw if invalid
+    new Intl.DateTimeFormat('en-US', { timeZone: timezone }).format(new Date());
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function getTimezoneDisplay(timezone: string): string {
+  if (timezone === 'local') {
+    try {
+      const localTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      return `local time (${localTimezone})`;
+    } catch {
+      return 'local time';
+    }
+  }
+  return timezone === 'UTC' ? 'UTC' : timezone;
+}
+
 export function loadSettings(): Settings {
   const configPath = path.join(process.cwd(), 'config', 'settings.json');
 
@@ -159,6 +187,18 @@ export function loadSettings(): Settings {
     if (!validateTimeFormat(settings.schedule?.time)) {
       console.warn(`Invalid schedule time format: ${settings.schedule?.time}, using default 07:00`);
       settings.schedule.time = '07:00';
+    }
+
+    // Validate timezone
+    if (settings.schedule?.timezone && !isValidTimezone(settings.schedule.timezone)) {
+      console.warn(`Invalid timezone: ${settings.schedule.timezone}, falling back to UTC`);
+      settings.schedule.timezone = 'UTC';
+    }
+
+    // Log schedule information
+    if (settings.schedule) {
+      const tzDisplay = getTimezoneDisplay(settings.schedule.timezone || 'local');
+      console.log(`Schedule configured: ${settings.schedule.time} ${tzDisplay}`);
     }
 
     // Ensure all required fields exist

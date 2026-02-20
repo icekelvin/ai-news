@@ -2,8 +2,56 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { collectNews } from './collector';
 import { saveDailyNews } from './renderer';
-import { loadSettings } from './config';
+import { loadSettings, getTimezoneDisplay } from './config';
+import { scheduleCollection, shutdown, formatNextRunTime } from './scheduler';
 import { DailyNews } from './types';
+
+interface CliArgs {
+  schedule: boolean;
+  once: boolean;
+  help: boolean;
+}
+
+function parseArgs(): CliArgs {
+  const args = process.argv.slice(2);
+  return {
+    schedule: args.includes('--schedule'),
+    once: args.includes('--once'),
+    help: args.includes('--help') || args.includes('-h')
+  };
+}
+
+function showHelp(): void {
+  console.log(`
+AI News Collector - Automated AI news aggregation
+
+Usage:
+  node dist/index.js [options]
+
+Options:
+  --schedule    Run as scheduled daemon (respects config/settings.json schedule)
+  --once        Run collection once immediately (default behavior)
+  --help, -h    Show this help message
+
+Examples:
+  # Run once immediately (default)
+  node dist/index.js
+  npm run collect
+
+  # Run as scheduled daemon
+  node dist/index.js --schedule
+  npm run start -- --schedule
+
+Configuration:
+  Edit config/settings.json to customize:
+  - schedule.time: Daily collection time (HH:MM format)
+  - schedule.timezone: Timezone ('local', 'UTC', or IANA identifier)
+  - sources.enabled: List of news sources to collect from
+  - keywords.priority: Keywords for relevance scoring
+
+For more information, see README.md
+`);
+}
 
 function getLogFilePath(): string {
   const logDir = path.join(process.cwd(), 'logs');
@@ -66,10 +114,59 @@ export async function main(): Promise<void> {
   }
 }
 
+async function runScheduled(): Promise<void> {
+  const settings = loadSettings();
+
+  log('Starting in scheduled mode');
+  const tzDisplay = getTimezoneDisplay(settings.schedule.timezone);
+  log(`Schedule: ${settings.schedule.time} ${tzDisplay}`);
+
+  // Schedule the collection
+  const success = scheduleCollection(settings.schedule, main);
+
+  if (!success) {
+    log('Failed to create scheduled job', 'ERROR');
+    process.exit(1);
+  }
+
+  // Setup graceful shutdown
+  const shutdownHandler = (signal: string) => {
+    log(`\nReceived ${signal}, shutting down gracefully...`);
+    shutdown();
+    log('Goodbye!');
+    process.exit(0);
+  };
+
+  process.on('SIGINT', () => shutdownHandler('SIGINT'));
+  process.on('SIGTERM', () => shutdownHandler('SIGTERM'));
+
+  log('Scheduled mode active. Press Ctrl+C to stop.');
+}
+
+async function runOnce(): Promise<void> {
+  await main();
+}
+
 // Run if called directly
 if (require.main === module) {
-  main().catch(error => {
-    log(`Fatal error: ${error}`, 'ERROR');
-    process.exit(1);
-  });
+  const args = parseArgs();
+
+  if (args.help) {
+    showHelp();
+    process.exit(0);
+  }
+
+  if (args.schedule) {
+    runScheduled().catch(error => {
+      log(`Fatal error in scheduled mode: ${error}`, 'ERROR');
+      shutdown();
+      process.exit(1);
+    });
+  } else {
+    // Default: run once
+    runOnce().catch(error => {
+      log(`Fatal error: ${error}`, 'ERROR');
+      process.exit(1);
+    });
+  }
 }

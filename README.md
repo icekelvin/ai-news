@@ -35,11 +35,37 @@ npm run build
 ### Run Collection
 
 ```bash
-# One-time collection
+# One-time collection (default)
 npm run collect
 
 # Or using npx
 node dist/index.js
+
+# Run as scheduled daemon
+node dist/index.js --schedule
+```
+
+### Command-Line Options
+
+```bash
+node dist/index.js [options]
+
+Options:
+  --schedule    Run as scheduled daemon (respects config/settings.json schedule)
+  --once        Run collection once immediately (default behavior)
+  --help, -h    Show help message
+```
+
+**Examples:**
+```bash
+# Run once immediately
+npm run collect
+
+# Run as scheduled daemon
+npm run start -- --schedule
+
+# Show help
+node dist/index.js --help
 ```
 
 ### View Results
@@ -129,7 +155,84 @@ Edit `config/settings.json` to customize:
 
 ## Setting Up Daily Scheduling
 
-### Windows Task Scheduler
+The AI News Collector supports two scheduling approaches:
+
+### Option 1: Built-in Scheduling (Recommended)
+
+The system includes built-in scheduling that respects your `config/settings.json` configuration.
+
+**Configuration:**
+```json
+{
+  "schedule": {
+    "time": "07:00",
+    "timezone": "local"
+  }
+}
+```
+
+**Timezone Options:**
+- `"local"` - Use system timezone (default)
+- `"UTC"` - Use UTC timezone
+- IANA identifier - Use specific timezone (e.g., `"America/New_York"`, `"Europe/London"`)
+
+**Running:**
+```bash
+# Start scheduled daemon
+node dist/index.js --schedule
+
+# Or via npm
+npm run start -- --schedule
+```
+
+**Process Management:**
+
+For production use, consider running with a process manager:
+
+**Using PM2:**
+```bash
+# Install PM2 globally
+npm install -g pm2
+
+# Start scheduled collection
+pm2 start dist/index.js --name ai-news -- --schedule
+
+# View logs
+pm2 logs ai-news
+
+# Stop
+pm2 stop ai-news
+```
+
+**Using systemd (Linux):**
+```ini
+# /etc/systemd/system/ai-news.service
+[Unit]
+Description=AI News Collector
+After=network.target
+
+[Service]
+Type=simple
+User=your-user
+WorkingDirectory=/path/to/ai-news
+ExecStart=/usr/bin/node dist/index.js --schedule
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+```
+
+**Graceful Shutdown:**
+- Press `Ctrl+C` to stop the daemon
+- The system will complete any in-progress collection before exiting
+
+### Option 2: External Schedulers
+
+You can also use external schedulers for more control:
+
+#### Windows Task Scheduler
+
+For one-time execution via external scheduler:
 
 1. Open **Task Scheduler** from Start Menu
 2. Click **Create Basic Task**
